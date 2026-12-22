@@ -173,7 +173,7 @@ $("wnext").onclick = after(() => S.i + 1 < LEVELS.length ? open(S.i + 1, true) :
 $("win").addEventListener("cancel", e => { e.preventDefault(); $("win").close(); open(S.i, false); });
 for (const d of ["win", "opts"]) $(d).addEventListener("click", e => { if (e.target === $(d) && d === "opts") $(d).close(); });
 const pad = () => { $("pad").hidden = !store.set.pad; $("game").classList.toggle("pad", store.set.pad); if (!$("game").hidden) Scene.region = hole; };
-for (const k of ["snd", "hap", "pad", "warn"]) { const c = $("s-" + k); c.checked = store.set[k]; c.onchange = () => { store.set[k] = c.checked; save(); pad(); if (k === "snd") { wake(); setTimeout(() => play("goal"), 80); } }; }
+for (const k of ["snd", "hap", "pad", "warn", "eco"]) { const c = $("s-" + k); c.checked = !!store.set[k]; c.onchange = () => { store.set[k] = c.checked; save(); pad(); if (k === "eco") Scene.quality(c.checked); if (k === "snd") { wake(); setTimeout(() => play("goal"), 80); } }; }
 if (!navigator.vibrate) $("hapr").hidden = true;
 
 document.querySelectorAll("#pad button").forEach(b => { let t; const d = +b.dataset.d, off = () => { clearTimeout(t); if (held === d) held = null; }; b.onpointerdown = e => { e.preventDefault(); press(d); t = setTimeout(() => { soft = true; held = d; pump(); }, 420); }; b.onpointerup = b.onpointercancel = b.onpointerleave = off; b.onclick = e => { if (!e.detail) press(d); }; });
@@ -224,8 +224,18 @@ sums(); pad();
 const fail = t => { $("fail").hidden = false; $("fail").textContent = t; $("play").disabled = true; };
 if (typeof THREE === "undefined") fail("Die Grafikbibliothek konnte nicht geladen werden. Bitte lade die Seite neu.");
 else try {
-  Scene.init(cv); Scene.region = hole; Scene.setView(1, true); if (location.hash === "#weiter") open(store.last, true); else { home(); if (location.hash === "#level") levels(); }
-  let last = performance.now(); const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000); last = t; if ($("levels").hidden && !window.__hold) Scene.frame(dt); }; requestAnimationFrame(loop);
+  Scene.init(cv); Scene.quality(!!store.set.eco); Scene.region = hole; Scene.setView(1, true); if (location.hash === "#weiter") open(store.last, true); else { home(); if (location.hash === "#level") levels(); }
+  // Zeichnet nur so oft wie nötig und hört ganz auf, wenn nichts passiert. Jede Eingabe weckt die Schleife.
+  let last = 0, run = false;
+  const covered = () => !$("levels").hidden || document.hidden || !!document.querySelector("dialog[open]") && !($("win").open && Scene.pace() === 60);
+  const loop = t => {
+    const f = window.__hold || covered() ? 0 : Scene.pace(); if (!f) { run = false; return; }
+    requestAnimationFrame(loop); if (t - last < (f === 60 ? 10 : 1000 / f - 4)) return;
+    const dt = Math.min(.1, Math.max(.001, (t - last) / 1000)); last = t; Scene.frame(dt);
+  };
+  const wake = () => { if (run) return; run = true; last = performance.now(); requestAnimationFrame(loop); };
+  Scene.wake = wake; for (const n of ["pointerdown", "keydown", "focus"]) addEventListener(n, () => Scene.alive(), true);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) Scene.alive(); }); for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", () => Scene.alive()); Scene.alive();
   if (location.hash === "#debug") window.__game = { get S() { return S; }, open, go, finish, parse, Scene, hint, levels, home, back };
 } catch (e) { console.error(e); fail("Dein Browser kann die 3D-Grafik (WebGL) gerade nicht anzeigen."); }
 }
