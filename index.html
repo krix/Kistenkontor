@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kistenkontor Sokoban</title>
+<meta name="description" content="Sokoban in 2.5D: 120 Rätsel in sechs Speichern, mit Tipps, Sternen und Lösungen. Als App installierbar und offline spielbar.">
+<meta name="theme-color" content="#1f7a78">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kistenkontor"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Kistenkontor Sokoban"><meta property="og:type" content="website">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" href="vendor/fonts/saira-stencil-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Saira Stencil One";src:url(vendor/fonts/saira-stencil-one-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:500;src:url(vendor/fonts/barlow-latin-500-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:600;src:url(vendor/fonts/barlow-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:700;src:url(vendor/fonts/barlow-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--back:#1f7a78;--deep:#0d4547;--ink:#fff6e3;--pop:#ffd166;--popink:#3b2408;--bt:#0d4547;--card:#fff8ea;--text:#2a211a;--soft:#6b5d50;
+--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--back);color:var(--ink);font:500 16px/1.45 Barlow,"DIN Alternate","Arial Narrow",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+h1,h2,h3{font-family:"Saira Stencil One",Stencil,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+p{margin:0}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;display:block}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}[hidden]{display:none!important}
+.btn{min-height:52px;padding:0 24px;border-radius:14px;background:var(--pop);color:var(--popink);font-weight:700;font-size:18px;box-shadow:0 4px 0 rgba(0,0,0,.28);display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.btn.alt{background:var(--ink);color:var(--bt)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+.shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(var(--back),transparent 20%,transparent 80%,var(--back)),radial-gradient(ellipse at 50% 45%,transparent 55%,var(--deep) 130%)}
+.view{position:fixed;inset:0;display:grid;pointer-events:none}.view button{pointer-events:auto}
+#title{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);padding:calc(var(--t) + 22px) var(--r) calc(var(--b) + 24px) var(--l);gap:14px}
+#title h1{font-size:clamp(38px,11.6vw,92px)}
+#title .say{font-size:clamp(17px,2.2vw,21px);margin-top:8px;max-width:34ch;text-wrap:balance}
+#title .acts{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:460px;width:100%;justify-self:center}
+#title .go{grid-column:1/-1;min-height:60px;font-size:20px}#install{grid-column:1/-1;min-height:44px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}#install svg{width:20px;height:20px}
+#title .top{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+@media(min-width:900px){#title{grid-template:auto auto minmax(0,1fr)/minmax(340px,5fr) 7fr;padding:7vh 5vw;column-gap:4vw}
+#title .top{grid-area:1/1;margin-top:12vh}#title .hole{grid-area:1/2/4/3}#title .acts{grid-area:2/1;justify-self:start;margin-top:18px}}
+</style>
+<canvas id="cv" aria-label="Spielfeld"></canvas><div class="shade"></div>
+<main id="title" class="view">
+  <div class="top"><div><h1>Kistenkontor</h1><p class="say">Sokoban in sechs Speichern. <span id="sum">120 Rätsel warten.</span></p></div></div>
+  <div class="hole"></div>
+  <div class="acts"><button class="btn go" id="play">Spielen</button><button class="btn alt" id="toLevels">Level wählen</button><button class="btn alt" id="toMenu">Einstellungen</button><button id="install" hidden><svg class="i"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>App installieren</button></div>
+</main>
+
+<style>
+#game{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);padding:calc(var(--t) + 10px) var(--r) calc(var(--b) + 12px) var(--l);gap:8px}
+#game header{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px;max-width:760px;width:100%;margin:auto}
+.sq{width:48px;height:48px;border-radius:13px;background:var(--ink);color:var(--bt);display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.sq:active,.bar button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.nm{display:flex;align-items:center;justify-content:center;gap:2px;text-align:center}.nm button{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.nm h2{font-size:27px;white-space:nowrap;min-width:5.200em}.wn{font-weight:700;font-size:16px;text-align:center;line-height:1.1}.nm{margin-block:-6px}
+.cnt{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:1px}
+.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:460px;width:100%;margin:auto}
+.bar button{min-height:60px;border-radius:14px;background:var(--ink);color:var(--bt);font-weight:600;font-size:14px;line-height:1.1;display:grid;place-items:center;align-content:center;gap:4px;box-shadow:0 4px 0 rgba(0,0,0,.28)}
+.bar button:disabled{color:color-mix(in srgb,var(--bt) 45%,var(--ink));cursor:default}.bar #hint{background:var(--pop);color:var(--popink)}
+#pad{display:grid;grid-template-columns:repeat(3,58px);gap:6px;justify-content:center;margin:0 auto 12px}
+#pad button{height:52px;border-radius:13px;background:var(--deep);color:var(--ink);display:grid;place-items:center;touch-action:none}#pad button:active{background:var(--pop);color:var(--popink)}
+#pad button:nth-child(1){grid-column:2}#pad button:nth-child(2){grid-column:1}
+#toast{position:absolute;left:16px;right:16px;bottom:calc(var(--b) + 88px);margin:auto;width:fit-content;max-width:min(92vw,470px);background:var(--card);color:var(--text);border-radius:14px;padding:11px 16px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;align-items:center;gap:14px;transition:opacity .2s,transform .2s}
+.pad #toast{bottom:calc(var(--b) + 268px)}#toast.off{opacity:0;transform:translateY(8px);visibility:hidden}
+#toast button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;background:var(--deep);color:#fff;font-weight:700}
+@media(max-height:560px) and (orientation:landscape){#game{grid-template:auto auto minmax(0,1fr)/230px minmax(0,1fr)}#game header{grid-area:1/1;grid-template-columns:44px minmax(0,1fr) 44px}#game .hole{grid-area:1/2/4/3}#game footer{grid-area:2/1}.bar{grid-template-columns:1fr 1fr}.nm button{display:none}.nm h2{min-width:0}.wn{font-size:14px}.cnt{white-space:normal;font-size:13px}#toast{left:260px;bottom:14px}#pad{display:none}
+#title{grid-template:auto auto minmax(0,1fr)/minmax(300px,1fr) 1fr;padding-block:16px}#title .top{grid-area:1/1;margin:0}#title .hole{grid-area:1/2/4/3}#title .acts{grid-area:2/1}#title h1{font-size:40px}}
+</style>
+<main id="game" class="view" hidden>
+  <header><button class="sq" id="menu" aria-label="Menü"><svg class="i"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div><p class="wn" id="wname"></p><div class="nm"><button id="prev" aria-label="Voriges Level"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="name"></h2><button id="next" aria-label="Nächstes Level"><svg class="i"><path d="M9 5l7 7-7 7"/></svg></button></div><p class="cnt" id="cnt" style="text-align:center"></p></div>
+    <button class="sq" id="cam" aria-label="Ansicht wechseln"><svg class="i"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.500"/></svg></button></header>
+  <div class="hole"></div>
+  <footer><div id="pad" hidden><button data-d="2" aria-label="Hoch"><svg class="i"><path d="M6 15l6-7 6 7"/></svg></button><button data-d="0" aria-label="Links"><svg class="i"><path d="M15 6l-7 6 7 6"/></svg></button><button data-d="3" aria-label="Runter"><svg class="i"><path d="M6 9l6 7 6-7"/></svg></button><button data-d="1" aria-label="Rechts"><svg class="i"><path d="M9 6l7 6-7 6"/></svg></button></div>
+    <div class="bar"><button id="undo"><svg class="i"><path d="M9 6L4 11l5 5M4 11h10a6 6 0 010 8h-3"/></svg>Zurück</button><button id="redo"><svg class="i"><path d="M15 6l5 5-5 5M20 11H10a6 6 0 000 8h3"/></svg>Vor</button><button id="reset"><svg class="i"><path d="M5 5v5h5M5.500 10A8 8 0 114 14"/></svg>Neu</button><button id="hint"><svg class="i"><path d="M9 18h6M10 21h4M8 14a6 6 0 118 0c-1 1-1 2-1 4H9c0-2 0-3-1-4z"/></svg>Tipp</button></div></footer>
+  <div id="toast" class="off" role="status"><span></span><button hidden></button></div>
+</main>
+
+<style>
+#levels{position:fixed;inset:0;overflow-y:auto;overscroll-behavior:contain;background:var(--deep)}
+#levels .head{position:sticky;top:0;z-index:2;background:var(--card);color:var(--text);display:flex;align-items:center;gap:14px;padding:calc(var(--t) + 10px) var(--r) 10px var(--l)}
+#levels .head h2{font-size:24px;flex:1}#levels .sq{background:var(--text);color:var(--card)}#levels .head p{font-weight:700;font-variant-numeric:tabular-nums}
+.w{background:var(--back);color:var(--ink);padding:26px var(--r) 34px var(--l)}.w>*{max-width:1160px;margin-inline:auto}
+.w .wh{display:flex;align-items:baseline;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;margin-bottom:16px}.w h3{font-size:clamp(25px,6.5vw,38px)}.w .wh p{font-weight:600}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}@media(min-width:700px){.g{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.g button{background:var(--deep);color:#fff;border-radius:12px;padding:7px 5px 6px;display:grid;justify-items:center;gap:3px;position:relative}
+.g canvas{width:100%;aspect-ratio:1;display:block}.g b{font-size:15px;line-height:1.1}.g .cur{outline:3px solid var(--pop);outline-offset:1px}.g button:active{transform:scale(.96)}
+.st{display:flex;gap:1px;height:13px}.st svg{width:13px;height:13px;fill:rgba(255,255,255,.25)}.st .y{fill:#ffd54a}
+dialog{border:0;padding:0;background:var(--card);color:var(--text);border-radius:22px;width:min(430px,calc(100vw - 32px));max-height:calc(100% - 40px);overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+dialog::backdrop{background:rgba(0,0,0,.42)}dialog[open]{animation:up .28s cubic-bezier(.2,.9,.3,1.1)}@keyframes up{from{transform:translateY(40px);opacity:0}}
+dialog>div{padding:24px;display:grid;gap:14px}dialog h2{font-size:32px}dialog :focus-visible{outline-color:var(--deep)}dialog .btn.alt{background:#eadfca;color:var(--text)}
+#win{text-align:center}#win .big{display:flex;justify-content:center;gap:6px}#win .big svg{width:72px;height:72px;fill:#e4d8c0}#win .big svg:nth-child(2){transform:translateY(-8px) scale(1.12)}
+#win .big .y{fill:#f7b90f;animation:pop .45s backwards cubic-bezier(.2,1.6,.4,1)}#win .big .y:nth-child(2){animation-delay:.16s}#win .big .y:nth-child(3){animation-delay:.32s}@keyframes pop{from{transform:scale(0) rotate(-60deg)}}
+#win .num{font-size:20px;font-weight:700}#win .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#win p{color:var(--soft)}#win .num{color:var(--text)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;font-weight:600;font-size:17px;cursor:pointer}
+.row input{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:32px;border-radius:16px;background:#cdbfa6;position:relative;margin:0;cursor:pointer;transition:background .15s}.row input::after{content:"";position:absolute;inset:4px auto 4px 4px;width:24px;border-radius:50%;background:#fff;transition:transform .15s}.row input:checked{background:var(--deep)}.row input:checked::after{transform:translateX(22px)}
+.set{display:grid;border-block:2px solid #eadfca;padding-block:6px}
+#opts details{line-height:1.5}#opts summary{font-weight:700;font-size:17px;min-height:44px;display:flex;align-items:center;cursor:pointer}#opts ul{margin:0;padding-left:20px;display:grid;gap:6px}
+#fail{position:fixed;inset:auto 16px 40%;text-align:center;font-weight:600;font-size:18px}
+</style>
+<section id="levels" hidden aria-label="Levelauswahl"><div class="head"><button class="sq" id="back" aria-label="Zurück"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Level wählen</h2><p id="tot"></p></div><div id="worlds"></div></section>
+
+<dialog id="win" aria-labelledby="wh"><div><div class="big" id="stars"></div><h2 id="wh">Geschafft</h2><p class="num" id="wn"></p><p id="wt"></p><button class="btn" id="wnext">Nächstes Level</button><div class="two"><button class="btn alt" id="wagain">Nochmal</button><button class="btn alt" id="wlev">Level</button></div></div></dialog>
+
+<dialog id="opts" aria-labelledby="oh"><div><h2 id="oh">Einstellungen</h2><button class="btn" id="oclose">Weiterspielen</button><button class="btn alt ig" id="olev">Level wählen</button><button class="btn alt ig" id="osol">Lösung ansehen</button><button class="btn alt ig" id="ohome">Zum Startbild</button>
+<div class="set"><label class="row">Ton<input type="checkbox" id="s-snd"></label><label class="row" id="hapr">Vibration<input type="checkbox" id="s-hap"></label><label class="row">Steuerkreuz anzeigen<input type="checkbox" id="s-pad"></label><label class="row">Warnen, wenn eine Kiste festsitzt<input type="checkbox" id="s-warn"></label></div>
+<details><summary>So wird gespielt</summary><ul><li>Schieb jede Kiste auf eine Zielmarke. Ziehen geht nicht, und zwei Kisten auf einmal auch nicht.</li><li>Handy: wischen für einen Schritt, weiterziehen für mehrere. Auf ein freies Feld tippen, um dorthin zu laufen. Eine Kiste direkt neben dir schiebst du durch Antippen.</li><li>Tastatur: Pfeile oder WASD, Z zurück, Y vor, R neu, T Tipp, V Ansicht, N nächstes Level, Esc Menü.</li><li>Drei Sterne gibt es nahe an der kürzesten Lösung, mit Tipp höchstens zwei.</li></ul></details></div></dialog>
+
+<dialog id="ios" aria-labelledby="ih"><div><h2 id="ih">App installieren</h2><p>So kommt Kistenkontor auf deinen Home-Bildschirm:</p><ol style="margin:0;padding-left:22px;display:grid;gap:8px"><li>Tippe im Browser auf das Teilen-Symbol (Quadrat mit Pfeil nach oben).</li><li>Wähle „Zum Home-Bildschirm“.</li><li>Tippe auf „Hinzufügen“.</li></ol><button class="btn" id="iosok">Verstanden</button></div></dialog>
+
+<p id="fail" hidden></p>
+<script src="vendor/three/three.min.js"></script>
+<script src="levels.js"></script><script src="solver.js"></script><script src="scene.js"></script><script src="game.js"></script><script src="pwa.js"></script>
+</body>
+</html>
