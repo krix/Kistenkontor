@@ -49,6 +49,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 </style>
 <canvas id="cv" aria-label="Spielfeld"></canvas><div class="shade"></div>
 <main id="title" class="view">
+  <button class="sq fs" id="fs1" aria-label="Vollbild" hidden><svg class="i"><path class="in" d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/><path class="out" d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg></button>
   <div class="top"><div><h1>Kistenkontor</h1><p class="say">Sokoban in sechs Speichern. <span id="sum">120 Rätsel warten.</span></p></div></div>
   <div class="hole"></div>
   <div class="acts"><button class="btn go" id="play">Spielen</button><button class="btn alt" id="toLevels">Level wählen</button><button class="btn alt" id="toMenu">Einstellungen</button><button id="install" hidden><svg class="i"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>App installieren</button></div>
@@ -59,6 +60,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 #game header{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px;max-width:760px;width:100%;margin:auto}
 .sq{width:48px;height:48px;border-radius:13px;background:var(--ink);color:var(--bt);display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.28)}
 .sq:active,.bar button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.rt{display:flex;gap:8px;justify-content:flex-end}#fs1{position:absolute;top:calc(var(--t) + 20px);right:var(--r)}.fs .out,.full .fs .in{display:none}.full .fs .out{display:inline}
+@media(max-width:599px),(max-height:560px){#fs2{display:none}}@media(min-width:600px) and (min-height:561px){#game header{grid-template-columns:104px minmax(0,1fr) 104px}}
 .nm{display:flex;align-items:center;justify-content:center;gap:2px;text-align:center}.nm button{width:44px;height:44px;display:grid;place-items:center;flex:none}
 .nm h2{font-size:27px;white-space:nowrap;min-width:5.200em}.wn{font-weight:700;font-size:16px;text-align:center;line-height:1.1}.nm{margin-block:-6px}
 .cnt{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:1px}
@@ -77,7 +80,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 <main id="game" class="view" hidden>
   <header><button class="sq" id="menu" aria-label="Menü"><svg class="i"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div><p class="wn" id="wname"></p><div class="nm"><button id="prev" aria-label="Voriges Level"><svg class="i"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="name"></h2><button id="next" aria-label="Nächstes Level"><svg class="i"><path d="M9 5l7 7-7 7"/></svg></button></div><p class="cnt" id="cnt" style="text-align:center"></p></div>
-    <button class="sq" id="cam" aria-label="Ansicht wechseln"><svg class="i"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.500"/></svg></button></header>
+    <div class="rt"><button class="sq fs" id="fs2" aria-label="Vollbild" hidden><svg class="i"><path class="in" d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/><path class="out" d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg></button><button class="sq" id="cam" aria-label="Ansicht wechseln"><svg class="i"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.500"/></svg></button></div></header>
   <div class="hole"></div>
   <footer><div id="pad" hidden><button data-d="2" aria-label="Hoch"><svg class="i"><path d="M6 15l6-7 6 7"/></svg></button><button data-d="0" aria-label="Links"><svg class="i"><path d="M15 6l-7 6 7 6"/></svg></button><button data-d="3" aria-label="Runter"><svg class="i"><path d="M6 9l6 7 6-7"/></svg></button><button data-d="1" aria-label="Rechts"><svg class="i"><path d="M9 6l7 6-7 6"/></svg></button></div>
     <div class="bar"><button id="undo"><svg class="i"><path d="M9 6L4 11l5 5M4 11h10a6 6 0 010 8h-3"/></svg>Zurück</button><button id="redo"><svg class="i"><path d="M15 6l5 5-5 5M20 11H10a6 6 0 000 8h3"/></svg>Vor</button><button id="reset"><svg class="i"><path d="M5 5v5h5M5.500 10A8 8 0 114 14"/></svg>Neu</button><button id="hint"><svg class="i"><path d="M9 18h6M10 21h4M8 14a6 6 0 118 0c-1 1-1 2-1 4H9c0-2 0-3-1-4z"/></svg>Tipp</button></div></footer>
@@ -112,8 +115,8 @@ dialog>div{padding:24px;display:grid;gap:14px}dialog h2{font-size:32px}dialog :f
 <dialog id="win" aria-labelledby="wh"><div><div class="big" id="stars"></div><h2 id="wh">Geschafft</h2><p class="num" id="wn"></p><p id="wt"></p><button class="btn" id="wnext">Nächstes Level</button><div class="two"><button class="btn alt" id="wagain">Nochmal</button><button class="btn alt" id="wlev">Level</button></div></div></dialog>
 
 <dialog id="opts" aria-labelledby="oh"><div><h2 id="oh">Einstellungen</h2><button class="btn" id="oclose">Weiterspielen</button><button class="btn alt ig" id="olev">Level wählen</button><button class="btn alt ig" id="osol">Lösung ansehen</button><button class="btn alt ig" id="ohome">Zum Startbild</button>
-<div class="set"><label class="row">Ton<input type="checkbox" id="s-snd"></label><label class="row" id="hapr">Vibration<input type="checkbox" id="s-hap"></label><label class="row">Steuerkreuz anzeigen<input type="checkbox" id="s-pad"></label><label class="row">Warnen, wenn eine Kiste festsitzt<input type="checkbox" id="s-warn"></label></div>
-<details><summary>So wird gespielt</summary><ul><li>Schieb jede Kiste auf eine Zielmarke. Ziehen geht nicht, und zwei Kisten auf einmal auch nicht.</li><li>Handy: wischen für einen Schritt, weiterziehen für mehrere. Auf ein freies Feld tippen, um dorthin zu laufen. Eine Kiste direkt neben dir schiebst du durch Antippen.</li><li>Tastatur: Pfeile oder WASD, Z zurück, Y vor, R neu, T Tipp, V Ansicht, N nächstes Level, Esc Menü.</li><li>Drei Sterne gibt es nahe an der kürzesten Lösung, mit Tipp höchstens zwei.</li></ul></details></div></dialog>
+<div class="set"><label class="row">Ton<input type="checkbox" id="s-snd"></label><label class="row" id="hapr">Vibration<input type="checkbox" id="s-hap"></label><label class="row" id="fsr">Vollbild<input type="checkbox" id="s-fs"></label><label class="row">Steuerkreuz anzeigen<input type="checkbox" id="s-pad"></label><label class="row">Warnen, wenn eine Kiste festsitzt<input type="checkbox" id="s-warn"></label></div>
+<details><summary>So wird gespielt</summary><ul><li>Schieb jede Kiste auf eine Zielmarke. Ziehen geht nicht, und zwei Kisten auf einmal auch nicht.</li><li>Touch: Ein Wisch ist genau ein Schritt. Lässt du den Finger liegen, läuft die Figur weiter, hält aber vor Kisten an. Auf ein freies Feld tippen, um dorthin zu laufen. Eine Kiste direkt neben dir schiebst du durch Antippen.</li><li>Tastatur: Pfeile oder WASD, Z zurück, Y vor, R neu, T Tipp, V Ansicht, N nächstes Level, Esc Menü.</li><li>Drei Sterne gibt es nahe an der kürzesten Lösung, mit Tipp höchstens zwei.</li></ul></details></div></dialog>
 
 <dialog id="ios" aria-labelledby="ih"><div><h2 id="ih">App installieren</h2><p>So kommt Kistenkontor auf deinen Home-Bildschirm:</p><ol style="margin:0;padding-left:22px;display:grid;gap:8px"><li>Tippe im Browser auf das Teilen-Symbol (Quadrat mit Pfeil nach oben).</li><li>Wähle „Zum Home-Bildschirm“.</li><li>Tippe auf „Hinzufügen“.</li></ol><button class="btn" id="iosok">Verstanden</button></div></dialog>
 

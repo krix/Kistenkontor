@@ -15,7 +15,7 @@ Sokoban in 2.5D: 120 Rätsel in sechs Speichern, mit Tipps, Sternen und Lösunge
 
 ## Steuerung
 
-- **Handy:** wischen für einen Schritt, weiterziehen für mehrere, auf ein freies Feld tippen zum Hinlaufen. Ein Steuerkreuz gibt es in den Einstellungen.
+- **Touch:** Ein Wisch ist genau ein Schritt. Finger liegen lassen zum Weiterlaufen, vor Kisten hält die Figur an. Auf ein freies Feld tippen zum Hinlaufen. Steuerkreuz und Vollbild gibt es in den Einstellungen.
 - **Tastatur:** Pfeile oder WASD, Z zurück, Y vor, R neu, T Tipp, V Ansicht, N nächstes Level, Esc Menü.
 
 ## Veröffentlichen

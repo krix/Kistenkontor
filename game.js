@@ -49,11 +49,14 @@ async function go(d, ms, keep) {
   if (!S.demo) { if (p && solved()) { finish(); return false; } if (p && !S.L.isGoal[m.boxTo]) warn(m.boxTo); remember(); }
   return true;
 }
+let soft = false; // true: weiterlaufen durch liegenden Finger statt Taste
+const newBox = d => { const m = plan(d), l = S.hist.at(-1); return m && m.box >= 0 && !(l && l.box === m.box && l.dir === d); };
 async function pump() {
   if (pumping) return; pumping = true; const g = gen;
   while (g === gen && S && !S.over) {
-    let d, ms; if (queue.length) [d, ms] = queue.shift(); else if (held != null) d = held; else break;
-    if (!await go(d, ms)) queue.length = 0;
+    let d, ms; const hold = !queue.length; if (!hold) [d, ms] = queue.shift(); else if (held != null) d = held; else break;
+    if (hold && soft && newBox(d)) break; // Finger liegt nur auf: keine neue Kiste anschieben
+    if (!await go(d, ms)) { queue.length = 0; if (hold) break; }
   }
   pumping = false; if (g !== gen && queue.length) pump();
 }
@@ -173,19 +176,45 @@ const pad = () => { $("pad").hidden = !store.set.pad; $("game").classList.toggle
 for (const k of ["snd", "hap", "pad", "warn"]) { const c = $("s-" + k); c.checked = store.set[k]; c.onchange = () => { store.set[k] = c.checked; save(); pad(); if (k === "snd") { wake(); setTimeout(() => play("goal"), 80); } }; }
 if (!navigator.vibrate) $("hapr").hidden = true;
 
-document.querySelectorAll("#pad button").forEach(b => { let t; const d = +b.dataset.d, off = () => { clearTimeout(t); if (held === d) held = null; }; b.onpointerdown = e => { e.preventDefault(); press(d); t = setTimeout(() => { held = d; pump(); }, 230); }; b.onpointerup = b.onpointercancel = b.onpointerleave = off; b.onclick = e => { if (!e.detail) press(d); }; });
+document.querySelectorAll("#pad button").forEach(b => { let t; const d = +b.dataset.d, off = () => { clearTimeout(t); if (held === d) held = null; }; b.onpointerdown = e => { e.preventDefault(); press(d); t = setTimeout(() => { soft = true; held = d; pump(); }, 420); }; b.onpointerup = b.onpointercancel = b.onpointerleave = off; b.onclick = e => { if (!e.detail) press(d); }; });
 
-const cv = $("cv"); let ptr = null;
-cv.onpointerdown = e => { if (!S || $("game").hidden) return; if (S.demo) return open(S.i, true); try { cv.setPointerCapture(e.pointerId); } catch {} ptr = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, drag: false, id: e.pointerId }; };
-cv.onpointermove = e => { if (!ptr || e.pointerId !== ptr.id) return; const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y, need = ptr.drag ? 40 : 24; if (Math.hypot(dx, dy) < need) return; ptr.drag = true; ptr.x = e.clientX; ptr.y = e.clientY; press(Scene.screenDir(dx, dy)); };
-cv.onpointerup = e => { const p = ptr; ptr = null; if (p && !p.drag) tap(e.clientX, e.clientY); }; cv.onpointercancel = () => ptr = null;
+// Wischen: genau ein Schritt je Wisch, egal wie weit. Erst wenn der Finger danach still liegen bleibt, geht es weiter.
+const cv = $("cv"), SWIPE = 24, TURN = 36, HOLD = 450; let ptr = null;
+// Weiterlaufen erst, wenn der Finger still liegt. Jede Bewegung startet die Wartezeit neu; die kurze Nachfrist
+// lässt auf langsamen Geräten ein bereits erfolgtes Loslassen noch zuerst ankommen.
+const rest = p => { clearTimeout(p.t); p.t = setTimeout(() => { p.t = setTimeout(() => { if (ptr !== p || !S || S.over) return; p.hold = true; p.x = p.lx; p.y = p.ly; soft = true; held = p.dir; pump(); }, 60); }, HOLD); };
+const lift = () => { if (!ptr) return null; const p = ptr; ptr = null; clearTimeout(p.t); if (p.dir != null) held = null; return p; };
+cv.onpointerdown = e => { if (!S || $("game").hidden || ptr) return; if (S.demo) return open(S.i, true); try { cv.setPointerCapture(e.pointerId); } catch {} ptr = { x: e.clientX, y: e.clientY, dir: null, hold: false, id: e.pointerId }; };
+cv.onpointermove = e => {
+  const p = ptr; if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, dy = e.clientY - p.y, far = Math.hypot(dx, dy);
+  if (p.dir == null) { // Wisch erkannt
+    if (far < SWIPE) return; p.dir = Scene.screenDir(dx, dy); press(p.dir);
+    p.lx = e.clientX; p.ly = e.clientY; rest(p); return;
+  }
+  if (!p.hold) { if (Math.hypot(e.clientX - p.lx, e.clientY - p.ly) > 6) { p.lx = e.clientX; p.ly = e.clientY; rest(p); } return; }
+  if (far > TURN) { const d = Scene.screenDir(dx, dy); p.x = e.clientX; p.y = e.clientY; if (d !== p.dir) { p.dir = held = d; pump(); } }
+};
+cv.onpointerup = e => { if (ptr && e.pointerId !== ptr.id) return; const p = lift(); if (p && p.dir == null) tap(e.clientX, e.clientY); };
+cv.onpointercancel = e => { if (ptr && e.pointerId === ptr.id) lift(); };
+
+/* ---------- Vollbild ---------- */
+const doc = document.documentElement, fsNow = () => document.fullscreenElement || document.webkitFullscreenElement, fsCan = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+const fsApp = matchMedia("(display-mode:fullscreen)").matches && !fsNow(); // als App schon randlos gestartet
+async function fsSet(on) { try { if (on && !fsNow()) await (doc.requestFullscreen ? doc.requestFullscreen({ navigationUI: "hide" }) : doc.webkitRequestFullscreen()); if (!on && fsNow()) await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); } catch {} fsShow(); }
+function fsShow() { const on = !!fsNow(); doc.classList.toggle("full", on); $("s-fs").checked = on; for (const b of ["fs1", "fs2"]) { $(b).hidden = !fsCan || fsApp; $(b).setAttribute("aria-label", on ? "Vollbild beenden" : "Vollbild"); } $("fsr").hidden = !fsCan || fsApp; }
+const fsPick = on => { store.set.full = on; save(); fsSet(on); };
+$("fs1").onclick = $("fs2").onclick = () => fsPick(!fsNow()); $("s-fs").onchange = e => fsPick(e.target.checked);
+for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, fsShow);
+// Browser erlauben Vollbild nur nach einer Berührung: beim nächsten Start mit dem ersten Tippen wieder einschalten
+if (store.set.full && fsCan && !fsApp) addEventListener("click", e => { if (!e.target.closest?.(".fs,#fsr")) fsSet(true); }, { once: true, capture: true });
+fsShow();
 
 const KEYS = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3, KeyA: 0, KeyD: 1, KeyW: 2, KeyS: 3 };
 addEventListener("keydown", e => {
   if (document.querySelector("dialog[open]") || e.ctrlKey && e.code !== "KeyZ" && e.code !== "KeyY" || e.metaKey && e.code !== "KeyZ" || e.altKey) return;
   if (!$("levels").hidden) { if (e.key === "Escape") from(); return; } if ($("game").hidden) return;
   const d = KEYS[e.code]; if (S.demo) { if (d != null || e.key === "Escape") { e.preventDefault(); open(S.i, true); } return; }
-  if (d != null) { e.preventDefault(); if (!e.repeat) { press(d); held = d; } return; }
+  if (d != null) { e.preventDefault(); if (!e.repeat) { press(d); soft = false; held = d; } return; }
   const f = { z: back, y: forth, u: back, r: restart, t: hint, h: hint, v: turn, n: () => jump(1), p: () => jump(-1), backspace: back, escape: () => menu(true) }[e.key.toLowerCase()]; if (f) { e.preventDefault(); f(); }
 });
 addEventListener("keyup", e => { if (KEYS[e.code] === held) held = null; }); addEventListener("blur", () => held = null);
