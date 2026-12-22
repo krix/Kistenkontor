@@ -346,9 +346,8 @@ const Scene = (() => {
   function face(d, snap) { dirIdx = d; if (snap) { hero.userData.rot = ROT[d]; hero.rotation.y = ROT[d]; } }
   function place(s) {
     s.boxes.forEach((c, i) => { boxes[i].position.set(X(c), 0, Z(c)); boxes[i].userData.done(!!L.isGoal[c]); });
-    hero.position.set(X(s.player), 0, Z(s.player)); shade2(s.boxes); dirty = true;
+    hero.position.set(X(s.player), 0, Z(s.player)); dirty = true;
   }
-  const shade2 = b => L.goals.forEach((g, i) => { const on = b.includes(g); goals[i][0].visible = goals[i][1].visible = !on; });
 
   /* ---------- Bewegung ---------- */
   let move = null, dirty = true, party = 0, idle = 0;
